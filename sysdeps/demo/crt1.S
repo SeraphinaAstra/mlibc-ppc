@@ -1,32 +1,16 @@
-.weak __global_pointer$
-.hidden __global_pointer$
-
-.section .text
+/* TEST ONLY: static PowerPC entry. r1 points at argc. */
+.text
+.balign 4
 .global _start
+.type _start,@function
 _start:
-	# Load gp.
-.option push
-.option norelax
-	lla gp, __global_pointer$
-.option pop
-
-	mv a0, sp
-	la a1, main
-	call __mlibc_entry
-	unimp
-
-# Load gp from .preinit_array since it may be used by the executable's .init_array.
-# We still load it in _start to account for static binaries. This matches glibc's behavior.
-load_gp:
-.option push
-.option norelax
-	lla gp, __global_pointer$
-.option pop
-	ret
-
-.section .preinit_array,"aw"
-	.balign 8
-	.dword load_gp
-
-.section .note.GNU-stack,"",%progbits
-
+	mr 3,1
+	lis 4,main@ha
+	addi 4,4,main@l
+	stwu 1,-16(1)
+	li 0,0
+	stw 0,0(1)
+	bl __mlibc_entry
+	trap
+.size _start,.-_start
+.section .note.GNU-stack,"",@progbits

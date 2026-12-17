@@ -1,121 +1,28 @@
+// TEST ONLY: PowerPC Linux system calls. Errors come back with CR0.SO set.
 #include <bits/syscall.h>
-#include <errno.h>
 
-extern "C" long __do_syscall_ret(unsigned long ret) {
-	return ret;
+extern "C" long __do_syscall_ret(unsigned long ret) { return ret; }
+
+static long raw(long n, long a, long b, long c, long d, long e, long f) {
+	register long r0 asm("r0") = n;
+	register long r3 asm("r3") = a;
+	register long r4 asm("r4") = b;
+	register long r5 asm("r5") = c;
+	register long r6 asm("r6") = d;
+	register long r7 asm("r7") = e;
+	register long r8 asm("r8") = f;
+	asm volatile("sc\n\tbns+ 1f\n\tneg 3, 3\n1:"
+		: "+r"(r0), "+r"(r3), "+r"(r4), "+r"(r5), "+r"(r6), "+r"(r7), "+r"(r8)
+		: : "memory", "cr0", "ctr", "r9", "r10", "r11", "r12");
+	return r3;
 }
 
-using sc_word_t = long;
-
-sc_word_t __do_syscall0(long sc) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) : "r"(sc_reg) : "memory", "a1");
-	return ret;
-}
-
-sc_word_t __do_syscall1(long sc,
-		sc_word_t arg1) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg)
-			: "memory", "a1");
-	return ret;
-}
-
-sc_word_t __do_syscall2(long sc,
-		sc_word_t arg1, sc_word_t arg2) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t arg2_reg asm("a1") = arg2;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg),
-			"r"(arg2_reg)
-			: "memory");
-	return ret;
-}
-
-sc_word_t __do_syscall3(long sc,
-		sc_word_t arg1, sc_word_t arg2, sc_word_t arg3) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t arg2_reg asm("a1") = arg2;
-	register sc_word_t arg3_reg asm("a2") = arg3;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg),
-			"r"(arg2_reg),
-			"r"(arg3_reg)
-			: "memory");
-	return ret;
-}
-
-sc_word_t __do_syscall4(long sc,
-		sc_word_t arg1, sc_word_t arg2, sc_word_t arg3,
-		sc_word_t arg4) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t arg2_reg asm("a1") = arg2;
-	register sc_word_t arg3_reg asm("a2") = arg3;
-	register sc_word_t arg4_reg asm("a3") = arg4;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg),
-			"r"(arg2_reg),
-			"r"(arg3_reg),
-			"r"(arg4_reg)
-			: "memory");
-	return ret;
-}
-
-sc_word_t __do_syscall5(long sc,
-		sc_word_t arg1, sc_word_t arg2, sc_word_t arg3,
-		sc_word_t arg4, sc_word_t arg5) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t arg2_reg asm("a1") = arg2;
-	register sc_word_t arg3_reg asm("a2") = arg3;
-	register sc_word_t arg4_reg asm("a3") = arg4;
-	register sc_word_t arg5_reg asm("a4") = arg5;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg),
-			"r"(arg2_reg),
-			"r"(arg3_reg),
-			"r"(arg4_reg),
-			"r"(arg5_reg)
-			: "memory");
-	return ret;
-}
-
-sc_word_t __do_syscall6(long sc,
-		sc_word_t arg1, sc_word_t arg2, sc_word_t arg3,
-		sc_word_t arg4, sc_word_t arg5, sc_word_t arg6) {
-	register int sc_reg asm("a7") = sc;
-	register sc_word_t arg1_reg asm("a0") = arg1;
-	register sc_word_t arg2_reg asm("a1") = arg2;
-	register sc_word_t arg3_reg asm("a2") = arg3;
-	register sc_word_t arg4_reg asm("a3") = arg4;
-	register sc_word_t arg5_reg asm("a4") = arg5;
-	register sc_word_t arg6_reg asm("a5") = arg6;
-	register sc_word_t ret asm("a0");
-	asm volatile ("ecall" : "=r"(ret) :
-			"r"(sc_reg),
-			"r"(arg1_reg),
-			"r"(arg2_reg),
-			"r"(arg3_reg),
-			"r"(arg4_reg),
-			"r"(arg5_reg),
-			"r"(arg6_reg)
-			: "memory"
-			);
-	return ret;
+long __do_syscall0(long n) { return raw(n, 0, 0, 0, 0, 0, 0); }
+long __do_syscall1(long n, long a) { return raw(n, a, 0, 0, 0, 0, 0); }
+long __do_syscall2(long n, long a, long b) { return raw(n, a, b, 0, 0, 0, 0); }
+long __do_syscall3(long n, long a, long b, long c) { return raw(n, a, b, c, 0, 0, 0); }
+long __do_syscall4(long n, long a, long b, long c, long d) { return raw(n, a, b, c, d, 0, 0); }
+long __do_syscall5(long n, long a, long b, long c, long d, long e) { return raw(n, a, b, c, d, e, 0); }
+long __do_syscall6(long n, long a, long b, long c, long d, long e, long f) {
+	return raw(n, a, b, c, d, e, f);
 }

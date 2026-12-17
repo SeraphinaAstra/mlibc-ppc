@@ -5,9 +5,10 @@
 #include <mlibc/all-sysdeps.hpp>
 #include <string.h>
 
-#define SYS_EXIT 0
-#define SYS_WRITE 1
-#define SYS_MMAP 2
+// TEST ONLY: PowerPC Linux system calls, to run under qemu-ppc.
+#define SYS_EXIT 234 // exit_group
+#define SYS_WRITE 4
+#define SYS_MMAP 90
 
 // ANCHOR: stub
 #define STUB()                                                                                     \
@@ -44,7 +45,7 @@ int Sysdeps<Write>::operator()(int fd, void const *buf, size_t size, ssize_t *re
 }
 
 int Sysdeps<TpSet>::operator()(void *pointer) {
-	asm volatile("mv tp, %0" ::"r"(pointer));
+	asm volatile("mr 2, %0" ::"r"(pointer));
 	// this can never fail in the demo os
 	return 0;
 }
@@ -54,12 +55,12 @@ int Sysdeps<AnonAllocate>::operator()(size_t size, void **pointer) {
 	    SYS_MMAP, nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0
 	);
 	*pointer = (void *)out;
-	if (*pointer == MAP_FAILED)
+	if (out < 0 && out > -4096)
 		return ENOMEM; // the syscall does not return a proper errno, so use ENOMEM
 	return 0;
 }
 
-int Sysdeps<AnonFree>::operator()(void *, unsigned long) {
+int Sysdeps<AnonFree>::operator()(void *, size_t) {
 	return 0;
 } // no-op
 
@@ -84,7 +85,7 @@ int Sysdeps<FutexWake>::operator()(int *, bool) {
 int Sysdeps<FutexWait>::operator()(int *, int, timespec const *) {
 	STUB();
 }
-int Sysdeps<Read>::operator()(int, void *, unsigned long, long *) {
+int Sysdeps<Read>::operator()(int, void *, size_t, ssize_t *) {
 	STUB();
 }
 int Sysdeps<Open>::operator()(const char *, int, unsigned int, int *) {

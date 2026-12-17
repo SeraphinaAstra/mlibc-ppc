@@ -246,6 +246,7 @@ endif
 
 lacks_qword_atomics = host_machine.cpu_family() in [
 	'm68k',
+	'ppc',
 ]
 
 if get_option('mlibc_abi') == 'next'
@@ -774,10 +775,6 @@ if not headers_only
 		)
 		hide_everything_ld = (meson.current_source_dir()
 				      / 'scripts/hide-everything.ld')
-		if host_machine.cpu_family() == 'ppc'
-			hide_everything_ld = (meson.current_source_dir()
-					/ 'scripts/hide-everything-ppc.ld')
-		endif
 		libc_shared = shared_library('c', libc_all_sources,
 			c_args: [mlibc_c_args],
 			cpp_args: [libc_cpp_args],

@@ -1,4 +1,3 @@
-#include <protocols/posix/sigset.hpp>
 
 #include <bits/ensure.h>
 #include <bits/errors.hpp>
@@ -250,7 +249,7 @@ int Sysdeps<TimerCreate>::operator()(clockid_t clk, struct sigevent *__restrict 
 		HEL_CHECK(helSyscall2_3(
 		    kHelObserveSuperCall + posix::superSigMask,
 		    SIG_BLOCK,
-		    posix::signalSetToMask(mask),
+		    *reinterpret_cast<const HelWord *>(&mask),
 		    &err,
 		    &original_set,
 		    &unused

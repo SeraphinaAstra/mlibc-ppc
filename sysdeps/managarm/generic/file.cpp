@@ -1,4 +1,3 @@
-#include <protocols/posix/sigset.hpp>
 
 #include <asm/ioctls.h>
 #include <dirent.h>
@@ -1261,7 +1260,7 @@ int Sysdeps<Ppoll>::operator()(
 		HEL_CHECK(helSyscall2_3(
 		    kHelObserveSuperCall + posix::superSigMask,
 		    SIG_SETMASK,
-		    posix::signalSetToMask(*mask),
+		    *reinterpret_cast<const HelWord *>(mask),
 		    &err,
 		    &former,
 		    &seq
@@ -1567,7 +1566,7 @@ int Sysdeps<SignalfdCreate>::operator()(const sigset_t *masks, int flags, int *f
 
 	managarm::posix::SignalfdCreateRequest<SysdepsAllocator> req(getSysdepsAllocator());
 	req.set_flags(proto_flags);
-	req.set_sigset(posix::signalSetToMask(*masks));
+	req.set_sigset(*reinterpret_cast<const uint64_t *>(masks));
 	req.set_fd(*fd);
 
 	auto [offer, send_req, recv_resp] = exchangeMsgsSync(
@@ -3018,8 +3017,6 @@ int Sysdeps<Uname>::operator()(struct utsname *buf) {
 	strcpy(buf->machine, "aarch64");
 #elif defined(__riscv)
 	strcpy(buf->machine, "riscv64");
-#elif defined(__powerpc__) && !defined(__powerpc64__)
-	strcpy(buf->machine, "ppc");
 #else
 #error Unknown architecture
 #endif

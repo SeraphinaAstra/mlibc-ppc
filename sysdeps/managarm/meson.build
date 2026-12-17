@@ -164,20 +164,12 @@ elif host_machine.cpu_family() == 'riscv64'
 		'riscv64/signals.S',
 		'riscv64/thread_entry.S',
 	)
-elif host_machine.cpu_family() == 'ppc'
-	libc_sources += files(
-		'ppc/signals.S',
-		'ppc/thread_entry.S',
-		'ppc/thread.cpp',
-	)
-	# Bootstrap relocation must not read a jump table through the GOT.
-	add_project_arguments('-fno-jump-tables', language: ['c', 'cpp'])
 else
 	error('Unknown architecture')
 endif
 
 crtstuff = ['crt0']
-if host_machine.cpu_family() in ['x86_64', 'aarch64', 'riscv64', 'ppc']
+if host_machine.cpu_family() in ['x86_64', 'aarch64', 'riscv64']
 	crtstuff += [
 		'Scrt1',
 		'crti',

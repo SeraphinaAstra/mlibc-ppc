@@ -143,8 +143,6 @@ int Sysdeps<Ioctl>::operator()(int fd, unsigned long request, void *arg, int *re
 		);
 		recv_resp.reset();
 
-		if(resp.error() == managarm::fs::Errors::NO_BACKING_DEVICE)
-			return ENODEV;
 		int ret = resp_parse(resp, ifr);
 
 		if (result)
@@ -1140,8 +1138,6 @@ int Sysdeps<Ioctl>::operator()(int fd, unsigned long request, void *arg, int *re
 	} else if (request == SIOCGIFCONF) {
 		if (!arg)
 			return EFAULT;
-		if (result)
-			*result = 0;
 
 		auto ifc = reinterpret_cast<struct ifconf *>(arg);
 

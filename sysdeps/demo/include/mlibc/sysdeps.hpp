@@ -21,6 +21,7 @@ struct DemoSysdepTags :
 	Open,
 	VmMap,
 	VmUnmap,
+	VmProtect,
 	ClockGet
 {};
 

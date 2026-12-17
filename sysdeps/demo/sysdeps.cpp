@@ -114,6 +114,11 @@ int Sysdeps<VmMap>::operator()(void *hint, size_t size, int prot, int flags, int
 	*window = (void *)r;
 	return 0;
 }
+int Sysdeps<VmProtect>::operator()(void *p, size_t size, int prot) {
+	long r = syscall(125, p, size, prot);
+	return r < 0 ? -r : 0;
+}
+
 int Sysdeps<VmUnmap>::operator()(void *p, size_t size) {
 	long r = syscall(91, p, size);
 	return r < 0 ? -r : 0;

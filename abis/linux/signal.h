@@ -165,7 +165,7 @@ typedef void (*__sighandler) (int);
 
 #if __MLIBC_XOPEN
 
-#if defined(__x86_64__) || defined(__i386__) || defined(__riscv) || defined(__m68k__)
+#if defined(__x86_64__) || defined(__i386__) || defined(__riscv) || defined(__m68k__) || (defined(__powerpc__) && !defined(__powerpc64__))
 #define MINSIGSTKSZ 2048
 #define SIGSTKSZ 8192
 #elif defined(__aarch64__)
@@ -444,6 +444,45 @@ typedef struct __ucontext {
 	sigset_t uc_sigmask;
 	struct _libc_fpstate __fpregs_mem;
 	unsigned long __ssp[4];
+} ucontext_t;
+
+#elif defined(__powerpc__) && !defined(__powerpc64__)
+
+#define NGREG 48
+typedef unsigned long greg_t;
+typedef greg_t gregset_t[NGREG];
+
+typedef struct {
+	double fpregs[32];
+	double fpscr;
+	unsigned int __pad[2];
+} fpregset_t;
+
+typedef struct {
+	unsigned int vrregs[32][4];
+	unsigned int vrsave;
+	unsigned int __pad[2];
+	unsigned int vscr;
+} vrregset_t;
+
+typedef struct {
+	gregset_t gregs;
+	fpregset_t fpregs;
+	vrregset_t vrregs __attribute__((__aligned__(16)));
+} mcontext_t;
+
+struct pt_regs;
+typedef struct __ucontext {
+	unsigned long uc_flags;
+	struct __ucontext *uc_link;
+	stack_t uc_stack;
+	int __reserved[7];
+	union {
+		struct pt_regs *regs;
+		mcontext_t *uc_regs;
+	} uc_mcontext;
+	sigset_t uc_sigmask;
+	char uc_reg_space[sizeof(mcontext_t) + 12];
 } ucontext_t;
 
 #elif defined(__riscv) && __riscv_xlen == 64

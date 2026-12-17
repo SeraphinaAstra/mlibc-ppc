@@ -1,5 +1,6 @@
 #pragma once
 
+#include <errno.h>
 #include <frg/allocation.hpp>
 #include <frg/span.hpp>
 #include <frg/vector.hpp>
@@ -23,11 +24,15 @@ struct NetlinkHelper {
 			close(*fd_);
 	}
 
+	int error() const { return error_; }
+
 	bool send_request(int type) {
 		if(!fd_ || *fd_ == -1) {
 			int fd;
-			if(int e = mlibc::sysdep<Socket>(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE, &fd); e)
+			if(int e = mlibc::sysdep<Socket>(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE, &fd); e) {
+				error_ = e;
 				return false;
+			}
 			fd_ = fd;
 		}
 
@@ -42,7 +47,10 @@ struct NetlinkHelper {
 		request.hdr.nlmsg_len = NLMSG_LENGTH(sizeof(request) - sizeof(nlmsghdr));
 		request.msg.rtgen_family = AF_UNSPEC;
 
-		return send(fd_.value(), reinterpret_cast<void *>(&request), sizeof(request), 0) == sizeof(request);
+		auto sent = send(fd_.value(), reinterpret_cast<void *>(&request), sizeof(request), 0);
+		if(sent == sizeof(request)) return true;
+		error_ = sent < 0 ? errno : EIO;
+		return false;
 	}
 
 	bool recv(void cb(void *, const nlmsghdr *), void *ctx) {
@@ -56,6 +64,7 @@ struct NetlinkHelper {
 					return true;
 				if(hdr->nlmsg_type == NLMSG_ERROR) {
 					nlmsgerr *err = reinterpret_cast<nlmsgerr *>(NLMSG_DATA(hdr));
+					error_ = err->error ? -err->error : EIO;
 					mlibc::infoLogger() << "mlibc: NetlinkHelper received NLMSG_ERROR " << -err->error << ": "
 						<< strerror(-err->error) << frg::endlog;
 					return false;
@@ -65,9 +74,11 @@ struct NetlinkHelper {
 			}
 		}
 
+		error_ = read < 0 ? errno : EIO;
 		return false;
 	}
 private:
+	int error_ = 0;
 	frg::optional<int> fd_;
 	frg::array<uint8_t, 8192> data_;
 };

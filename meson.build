@@ -229,6 +229,7 @@ if default_library_paths.length() == 0
 	target_word_size = {
 		'x86_64': 64,
 		'x86': 32,
+		'ppc': 32,
 		'riscv64': 64,
 		'riscv32': 32,
 		'aarch64': 64,
@@ -773,6 +774,10 @@ if not headers_only
 		)
 		hide_everything_ld = (meson.current_source_dir()
 				      / 'scripts/hide-everything.ld')
+		if host_machine.cpu_family() == 'ppc'
+			hide_everything_ld = (meson.current_source_dir()
+					/ 'scripts/hide-everything-ppc.ld')
+		endif
 		libc_shared = shared_library('c', libc_all_sources,
 			c_args: [mlibc_c_args],
 			cpp_args: [libc_cpp_args],

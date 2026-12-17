@@ -1,3 +1,4 @@
+#include <protocols/posix/sigset.hpp>
 #include <bits/ensure.h>
 #include <errno.h>
 #include <signal.h>
@@ -30,7 +31,7 @@ int Sysdeps<Sigprocmask>::operator()(int how, const sigset_t *set, sigset_t *ret
 		HEL_CHECK(helSyscall2_3(
 		    kHelObserveSuperCall + posix::superSigMask,
 		    how,
-		    *reinterpret_cast<const HelWord *>(set),
+		    posix::signalSetToMask(*set),
 		    &err,
 		    &former,
 		    &unused
@@ -41,7 +42,7 @@ int Sysdeps<Sigprocmask>::operator()(int how, const sigset_t *set, sigset_t *ret
 		);
 	}
 	if (retrieve && err == 0)
-		*reinterpret_cast<uint64_t *>(retrieve) = former;
+		posix::maskToSignalSet(former, *retrieve);
 	return err;
 }
 
@@ -57,7 +58,7 @@ int Sysdeps<Sigaction>::operator()(
 	if (action) {
 		req.set_mode(1);
 		req.set_flags(action->sa_flags);
-		req.set_sig_mask(*reinterpret_cast<const uint64_t *>(&action->sa_mask));
+		req.set_sig_mask(posix::signalSetToMask(action->sa_mask));
 		if (action->sa_flags & SA_SIGINFO) {
 			req.set_sig_handler(reinterpret_cast<uintptr_t>(action->sa_sigaction));
 		} else {
@@ -91,7 +92,7 @@ int Sysdeps<Sigaction>::operator()(
 
 	if (saved_action) {
 		saved_action->sa_flags = resp.flags();
-		*reinterpret_cast<uint64_t *>(&saved_action->sa_mask) = resp.sig_mask();
+		posix::maskToSignalSet(resp.sig_mask(), saved_action->sa_mask);
 		if (resp.flags() & SA_SIGINFO) {
 			saved_action->sa_sigaction =
 			    reinterpret_cast<void (*)(int, siginfo_t *, void *)>(resp.sig_handler());
@@ -155,7 +156,7 @@ int Sysdeps<Sigsuspend>::operator()(const sigset_t *set) {
 	HEL_CHECK(helSyscall2_3(
 	    kHelObserveSuperCall + posix::superSigMask,
 	    SIG_SETMASK,
-	    *reinterpret_cast<const HelWord *>(set),
+	    posix::signalSetToMask(*set),
 	    &err,
 	    &former,
 	    &seq
@@ -178,7 +179,7 @@ int Sysdeps<Sigpending>::operator()(sigset_t *set) {
 	uint64_t pendingMask;
 
 	HEL_CHECK(helSyscall0_1(kHelObserveSuperCall + posix::superSigGetPending, &pendingMask));
-	*reinterpret_cast<uint64_t *>(set) = pendingMask;
+	posix::maskToSignalSet(pendingMask, *set);
 
 	return 0;
 }
@@ -220,7 +221,7 @@ int Sysdeps<Sigtimedwait>::operator()(
 
 	HEL_CHECK(helSyscall3_2(
 	    kHelObserveSuperCall + posix::superSigTimedWait,
-	    *reinterpret_cast<const HelWord *>(set),
+	    posix::signalSetToMask(*set),
 	    nanos,
 	    reinterpret_cast<HelWord>(info),
 	    &status,

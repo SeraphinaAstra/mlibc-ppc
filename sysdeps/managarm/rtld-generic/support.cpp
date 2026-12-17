@@ -315,6 +315,8 @@ int Sysdeps<TpSet>::operator()(void *pointer) {
 	asm volatile("msr tpidr_el0, %0" ::"r"(pointer));
 #elif defined(__riscv) && __riscv_xlen == 64
 	asm volatile("mv tp, %0" : : "r"(pointer) : "memory");
+#elif defined(__powerpc__) && !defined(__powerpc64__)
+	asm volatile("mr 2, %0" : : "r"(pointer) : "r2", "memory");
 #else
 #error Unknown architecture
 #endif

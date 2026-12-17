@@ -59,9 +59,12 @@ int Sysdeps<Getifaddrs>::operator()(struct ifaddrs **out) {
 	*out = nullptr;
 
 	bool link_ret = nl.send_request(RTM_GETLINK) && nl.recv(&getifaddrs_callback, out);
-	__ensure(link_ret);
-	bool addr_ret = nl.send_request(RTM_GETADDR) && nl.recv(&getifaddrs_callback, out);
-	__ensure(addr_ret);
+	bool addr_ret = link_ret && nl.send_request(RTM_GETADDR) && nl.recv(&getifaddrs_callback, out);
+	if(!addr_ret) {
+		sysdep<Freeifaddrs>(*out);
+		*out = nullptr;
+		return nl.error() ? nl.error() : EIO;
+	}
 
 	return 0;
 }

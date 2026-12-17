@@ -234,7 +234,7 @@ int Sysdeps<Execve>::operator()(const char *path, char *const argv[], char *cons
 	for (auto it = envp; *it; ++it)
 		env_area += frg::string_view{*it, strlen(*it) + 1};
 
-	uintptr_t out;
+	HelWord out;
 
 	HEL_CHECK(helSyscall6_1(
 	    kHelCallSuper + posix::superExecve,
@@ -861,6 +861,8 @@ int Sysdeps<TpSet>::operator()(void *pointer) {
 	asm volatile("msr tpidr_el0, %0" ::"r"(pointer));
 #elif defined(__riscv) && __riscv_xlen == 64
 	asm volatile("mv tp, %0" : : "r"(pointer) : "memory");
+#elif defined(__powerpc__) && !defined(__powerpc64__)
+	asm volatile("mr 2, %0" : : "r"(pointer) : "r2", "memory");
 #else
 #error Unknown architecture
 #endif

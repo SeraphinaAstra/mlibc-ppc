@@ -64,8 +64,13 @@ int Sysdeps<AnonFree>::operator()(void *, size_t) {
 	return 0;
 } // no-op
 
-int Sysdeps<Seek>::operator()(int, off_t, int, off_t *) {
-	return ESPIPE; // no proper file implementation, everything is a tty so return ESPIPE
+int Sysdeps<Seek>::operator()(int fd, off_t off, int whence, off_t *out) {
+	long long pos; // _llseek
+	long r = syscall(140, fd, (long)(off >> 32), (long)off, &pos, whence);
+	if (r < 0)
+		return -r;
+	*out = pos;
+	return 0;
 }
 
 void Sysdeps<Exit>::operator()(int status) {
@@ -74,28 +79,44 @@ void Sysdeps<Exit>::operator()(int status) {
 }
 
 // ANCHOR: stubbed-sysdep
-int Sysdeps<Close>::operator()(int) {
-	STUB();
+int Sysdeps<Close>::operator()(int fd) {
+	long r = syscall(6, fd);
+	return r < 0 ? -r : 0;
 }
 // ANCHOR_END: stubbed-sysdep
 
-int Sysdeps<FutexWake>::operator()(int *, bool) {
-	STUB();
+int Sysdeps<FutexWake>::operator()(int *p, bool all) {
+	syscall(221, p, 1, all ? 0x7fffffff : 1); // futex wake
+	return 0;
 }
-int Sysdeps<FutexWait>::operator()(int *, int, timespec const *) {
-	STUB();
+int Sysdeps<FutexWait>::operator()(int *p, int expected, timespec const *) {
+	long r = syscall(221, p, 0, expected, 0); // futex wait, no timeout
+	return r < 0 ? -r : 0;
 }
-int Sysdeps<Read>::operator()(int, void *, size_t, ssize_t *) {
-	STUB();
+int Sysdeps<Read>::operator()(int fd, void *buf, size_t size, ssize_t *ret) {
+	long r = syscall(3, fd, buf, size);
+	if (r < 0)
+		return -r;
+	*ret = r;
+	return 0;
 }
-int Sysdeps<Open>::operator()(const char *, int, unsigned int, int *) {
-	STUB();
+int Sysdeps<Open>::operator()(const char *path, int flags, mode_t mode, int *fd) {
+	long r = syscall(5, path, flags, mode);
+	if (r < 0)
+		return -r;
+	*fd = r;
+	return 0;
 }
-int Sysdeps<VmMap>::operator()(void *, size_t, int, int, int, off_t, void **) {
-	STUB();
+int Sysdeps<VmMap>::operator()(void *hint, size_t size, int prot, int flags, int fd, off_t off, void **window) {
+	long r = syscall(90, hint, size, prot, flags, fd, (long)off);
+	if (r < 0 && r > -4096)
+		return -r;
+	*window = (void *)r;
+	return 0;
 }
-int Sysdeps<VmUnmap>::operator()(void *, size_t) {
-	STUB();
+int Sysdeps<VmUnmap>::operator()(void *p, size_t size) {
+	long r = syscall(91, p, size);
+	return r < 0 ? -r : 0;
 }
 int Sysdeps<ClockGet>::operator()(int, time_t *, long *) {
 	STUB();

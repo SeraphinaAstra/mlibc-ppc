@@ -471,6 +471,25 @@ typedef struct {
 	vrregset_t vrregs __attribute__((__aligned__(16)));
 } mcontext_t;
 
+/* Indices into gregs, as in the kernel's asm/ptrace.h. */
+#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE) || defined(__MLIBC_BUILDING_MLIBC)
+enum { PT_NIP = 32, PT_MSR = 33, PT_ORIG_R3 = 34, PT_CTR = 35, PT_LNK = 36,
+	PT_XER = 37, PT_CCR = 38, PT_MQ = 39, PT_TRAP = 40, PT_DAR = 41, PT_DSISR = 42,
+	PT_RESULT = 43 };
+#define PT_NIP PT_NIP
+#define PT_MSR PT_MSR
+#define PT_ORIG_R3 PT_ORIG_R3
+#define PT_CTR PT_CTR
+#define PT_LNK PT_LNK
+#define PT_XER PT_XER
+#define PT_CCR PT_CCR
+#define PT_MQ PT_MQ
+#define PT_TRAP PT_TRAP
+#define PT_DAR PT_DAR
+#define PT_DSISR PT_DSISR
+#define PT_RESULT PT_RESULT
+#endif
+
 struct pt_regs;
 typedef struct __ucontext {
 	unsigned long uc_flags;

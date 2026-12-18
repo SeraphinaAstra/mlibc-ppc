@@ -1,6 +1,10 @@
 #include "mlibc-asm/helpers.h"
 
 .section .text
+/* The child has no valid r30 (the GOT pointer of secure-PLT code), so the call to
+ * __mlibc_enter_thread below must not go through a PLT stub. Hidden makes it a direct bl. */
+.hidden __mlibc_enter_thread
+
 /* int __mlibc_spawn_thread(int flags, void *stack, void *pid_out, void *child_tid, void *tcb);
  *                               r3          r4            r5              r6              r7
  * clone(flags, stack, parent_tid, tls, child_tid) wants the last two the other way round.
